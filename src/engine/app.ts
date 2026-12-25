@@ -6,6 +6,13 @@ import { Session } from "./session";
 import { STEP_SECONDS, Stepper } from "./stepper";
 import { Viewport } from "./viewport";
 
+declare global {
+  interface Window {
+    /** Steam's own menus, which only the Steam build on Linux can notice. */
+    readonly steamMenu?: { onOpen(listener: () => void): void };
+  }
+}
+
 /** Everything the engine needs from a game. Implement this to replace the sample. */
 export interface Game {
   readonly camera: THREE.Camera;
@@ -54,6 +61,7 @@ export class App {
         this.session.pause();
       }
     });
+    window.steamMenu?.onOpen(() => this.session.pause());
   }
 
   start(): void {

@@ -47,6 +47,7 @@ The assistant probes SSH before discussing setup. If the Steam Machine does not 
 
 - One to four local controllers, including Steam Controllers, with Steam Input duplicate protection
 - Controller-only lobby, pause, replay, and recovery when a controller disconnects
+- Pausing by itself when a player opens the Steam menu on the Steam Machine
 - Smooth motion on any screen, and automatic resolution for weak laptops
 - Disposable 3D arena example and data-driven tuning
 - Automated tests, and a play test that uses simulated controllers and saves screenshots
