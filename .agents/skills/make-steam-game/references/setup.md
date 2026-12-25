@@ -20,13 +20,13 @@ Run `npm run setup:steam` for the creator in an interactive process. If they can
 
 Tell the creator before its one password prompt appears. They type the Steam Machine password only there, never into the conversation.
 
-## 3. Add one Non-Steam Game
+## 3. Add the game to Steam by hand
 
-Each new game needs this once, after its first deployment reports the shortcut missing:
+The deployment adds each new game to Steam. Only if it keeps reporting that it couldn't:
 
 1. Enter Desktop Mode on the Steam Machine.
 2. Open Steam and choose **Games → Add a Non-Steam Game to My Library**.
 3. Select the game by its title and add it.
 4. Return to Gaming Mode.
 
-Then run `npm run shipit` again; it finds the shortcut, installs the artwork and compact icon, and refreshes Steam. Desktop Mode is not needed again unless the shortcut is removed.
+Then run `npm run shipit` again to install the artwork and icon.
