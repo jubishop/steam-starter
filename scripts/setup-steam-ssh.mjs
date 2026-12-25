@@ -24,7 +24,7 @@ const { host: steamHost, user: steamUser, remote } = steamMachine;
 const sshDirectory = resolve(homedir(), ".ssh");
 const keyPath = resolve(sshDirectory, "id_ed25519");
 
-function run(command, args, { input } = {}) {
+function run(command, args, { input = undefined } = {}) {
   return new Promise((resolveRun, reject) => {
     const child = spawn(command, args, {
       stdio: input === undefined ? "inherit" : ["pipe", "inherit", "inherit"],
@@ -70,7 +70,7 @@ try {
 
 console.log("\nThe Steam Machine password is needed once.");
 console.log("Type it only into the password prompt. Characters will not appear on screen.");
-console.log("Never paste the password into Codex or save it in this project.\n");
+console.log("Never paste the password into a chat or save it in this project.\n");
 
 const publicKey = await readFile(`${keyPath}.pub`, "utf8");
 const installKey = [

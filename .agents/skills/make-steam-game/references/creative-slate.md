@@ -16,13 +16,11 @@ Use those decisions as acceptance criteria. Similarities to the sample should co
 
 ## Keep infrastructure, replace identity
 
-Preserve useful infrastructure such as controller discovery, one-to-four-player ownership, fixed-step timing, lobby/pause/replay flow, Electron security, packaging, and deployment. Reuse pure helpers only when they suit the new rules.
-
-Replace or deliberately redesign all sample-specific content:
+Keep `src/engine/`, Electron security, packaging, and deployment. Replace everything in `src/game/`, `src/style.css`, and `assets/`, renaming the files to suit the new game:
 
 - scene composition, arena treatment, camera choices, lighting, geometry, materials, effects, and animation;
 - player and enemy forms, movement, attacks, damage rules, progression, scoring, and tuning;
-- HUD layout, palette, typography, labels, title treatment, and menu copy;
+- in-game display, palette, typography, labels, title treatment, and menu copy;
 - sample data in `src/game/data/` and sample-specific logic or tests;
 - every image in `assets/`, following `artwork.md`.
 
@@ -33,7 +31,7 @@ Do not preserve a sample feature merely because it already works. In particular,
 Before removing `.starter-template`, confirm that:
 
 1. The requested core loop is actually playable.
-2. A screenshot would not be mistaken for the starter with a different title.
+2. The screenshots from `npm run test:play` would not be mistaken for the starter with a different title.
 3. No visible starter title, credit, UI phrase, palette, or placeholder artwork remains.
 4. Unused sample mechanics, data, and tests have been removed or rewritten.
-5. `npm run check` passes.
+5. `npm run check` passes with `.starter-template` removed. It then also rejects the starter's name, identifiers, and master art.

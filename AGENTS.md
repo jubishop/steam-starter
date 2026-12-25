@@ -31,14 +31,21 @@ take precedence over this block and the foundation pages wherever they differ.
 
 ## Project purpose
 
-This repository is a controller-first Steam Machine game starter for new creators.
+This repository is a controller-first game starter for new creators. Games are
+mostly 3D, are built and played in a browser, and ship to a Steam Machine.
 
-- Use Three.js, TypeScript, Electron, Vite, Vitest, and npm.
-- Support one to four local controllers.
-- Target 1920×1080 fullscreen at 60 FPS.
-- Make every menu and gameplay action usable without a keyboard or mouse.
-- Keep gameplay and level values in small, safely editable data files under `src/game/data/`.
-- Treat the included arena, mechanics, palette, UI, and artwork as disposable examples. Every personalized game needs its own creative direction derived from the creator's idea.
+- Use Three.js, TypeScript, Vite, Vitest, and npm. Electron only wraps the
+  finished game for Steam and runs the play test; never require it to play.
+- Players always use controllers, one to four of them, in the browser too. Add
+  no keyboard or mouse controls (the user's decision, 2026-12-24).
+- Target 60 FPS at 1920×1080 on the Steam Machine, and keep games playable in
+  a browser on a weak laptop.
+- `src/engine/` is reusable: controllers, players and menus flow, timing, and
+  drawing. `src/game/` is the disposable sample, including its arena,
+  mechanics, palette, screens, and artwork. Every personalized game replaces
+  it with its own creative direction derived from the creator's idea.
+- Keep gameplay and level values in small, safely editable data files under
+  `src/game/data/`.
 
 ## Required skill
 

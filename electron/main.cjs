@@ -2,7 +2,8 @@ const { app, BrowserWindow } = require("electron");
 const path = require("node:path");
 const game = require("../game.config.json");
 
-const isDevelopment = process.argv.includes("--dev");
+// Steam always gets full screen; `npm run preview:steam` opens a window on the creator's computer.
+const windowed = process.argv.includes("--windowed");
 
 app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");
 app.setName(game.title);
@@ -15,7 +16,7 @@ function createWindow() {
     height: 1080,
     minWidth: 960,
     minHeight: 540,
-    fullscreen: !isDevelopment,
+    fullscreen: !windowed,
     autoHideMenuBar: true,
     backgroundColor: "#08090d",
     title: game.title,
@@ -35,11 +36,7 @@ function createWindow() {
 
   window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
 
-  if (isDevelopment) {
-    void window.loadURL("http://127.0.0.1:5173");
-  } else {
-    void window.loadFile(path.join(__dirname, "..", "dist", "index.html"));
-  }
+  void window.loadFile(path.join(__dirname, "..", "dist", "index.html"));
 }
 
 app.whenReady().then(() => {

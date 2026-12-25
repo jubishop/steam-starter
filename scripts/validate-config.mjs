@@ -1,4 +1,7 @@
-import { readFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { access, readFile } from "node:fs/promises";
+
+import { starterLeftovers } from "./lib/personalization.mjs";
 
 const config = JSON.parse(
   await readFile(new URL("../game.config.json", import.meta.url), "utf8"),
@@ -22,8 +25,14 @@ if (
   failures.push("description must be a nonempty single line");
 }
 
+const isStarter = await access(new URL("../.starter-template", import.meta.url)).then(() => true, () => false);
+if (!isStarter) {
+  const masterArt = await readFile(new URL("../assets/master-art.png", import.meta.url));
+  failures.push(...starterLeftovers(config, createHash("sha256").update(masterArt).digest("hex")));
+}
+
 if (failures.length > 0) {
-  console.error(`Invalid game.config.json:\n- ${failures.join("\n- ")}`);
+  console.error(`This game's identity isn't ready:\n- ${failures.join("\n- ")}`);
   process.exit(1);
 }
 
