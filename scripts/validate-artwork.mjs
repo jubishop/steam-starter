@@ -7,6 +7,7 @@ import sharp from "sharp";
 import { logoProblem } from "./lib/artwork.mjs";
 
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+/** @type {[string, number, number][]} */
 const specs = [
   ["icon.png", 1024, 1024],
   ["steam-icon.jpg", 184, 184],

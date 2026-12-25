@@ -39,6 +39,11 @@ newer, runs the Python tooling tests in `tests/`, and then runs the existing
 `tests/test_check_application.py` covers its order, runtime gate, and failure
 handling.
 
+`npm run test:play` plays the production build in Electron with simulated
+controllers and saves screenshots to `release/play-test/`. It stays out of
+`npm run check`, since it downloads Electron for the local computer, about
+120 MB, the first time. CI's Linux job runs it.
+
 GitHub validation is defined in [the workflow](../.github/workflows/build.yml).
 CI integrates the full foundation check into the Linux job and keeps the
 macOS/Windows creator checks. Full CI success must be checked for the

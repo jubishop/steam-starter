@@ -1,12 +1,12 @@
 ---
 name: make-steam-game
-description: Build and maintain a beginner-friendly Three.js, TypeScript, and Electron game from macOS or Windows for a controller-only Steam Machine. Use when the user wants to start or personalize a game from this template; add gameplay, levels, menus, multiplayer, controllers, tests, or artwork; configure SSH; package the Linux app; or deploy, update, ship, sync, or play the latest version on the Steam Machine.
+description: Build and maintain a beginner-friendly, controller-only Three.js game that plays in a browser and on a Steam Machine, from macOS or Windows. Use when the user wants to start, personalize, or play a game from this template; add gameplay, levels, menus, multiplayer, controllers, 3D models, tests, or artwork; configure SSH; package the Linux app; or deploy, update, ship, sync, or play the latest version on the Steam Machine.
 disable-model-invocation: false
 ---
 
 # Make a Steam Game
 
-Guide the creator with short, plain explanations. Make routine technical decisions for them. Ask only for choices that change their game.
+Creators may never have made a game or written code. Guide them with short, plain explanations about their game, not the tools. Choose every tool, library, and asset source for them, and ask only for choices that change their game.
 
 ## Start a game safely
 
@@ -24,14 +24,19 @@ Read [references/creative-slate.md](references/creative-slate.md) before persona
 
 ## Build the game
 
-- Each controller joins and controls only one player.
-- Prefer directly visible physical gamepads. Use Steam Input virtual gamepads only when no physical gamepads are visible; this prevents one controller from being counted twice.
-- Preserve the lobby, disconnect cleanup, pause, replay, and distinct player colors unless the game design replaces them deliberately.
-- Keep the per-frame path allocation-light and use Three.js instancing for repeated objects.
+`src/engine/` handles controllers, the lobby, pausing, disconnects, timing, and resolution. A game implements its `Game` and `Screens` interfaces in `src/engine/app.ts`, as the sample in `src/game/` does. Change the engine only for something no game could do through them.
+
+- Run `npm run dev` and open the address it prints in the creator's browser. They play with a controller, which browsers hide until one of its buttons is pressed. Browsers offer controllers only on `localhost` or an `https` address.
+- Put rules in `step`, which always advances 1/60 second, and use `controller.pressed(...)` there for single presses. Remember each moving thing's previous position and place it between the two in `draw(alpha)`, or motion looks jerky.
+- Keep rules apart from drawing, as `arena-rules.ts` is from `arena-view.ts`, and test them directly.
+- Keep it light enough for a weak laptop: avoid allocating while playing, draw repeated objects with Three.js instancing, and use few lights with one small shadow map. The engine lowers the 3D resolution when drawing is slow, which can't make up for a heavy scene.
+- Read [references/models-and-sound.md](references/models-and-sound.md) before adding 3D models or sound.
+- Save progress in `localStorage` or IndexedDB, which work in the browser and on the Steam Machine, where updates never touch them.
 - Keep Electron `contextIsolation`, sandboxing, and disabled Node integration.
-- Store save data in Electron's user-data directory.
-- Add focused tests for input selection and pure game rules. Run `npm run check` after material changes.
-- Finish and validate the smallest playable version of the creator's requested core loop and creative direction before offering deployment.
+
+After material changes, run `npm run check`, then `npm run test:play`, which plays the built game with simulated controllers and prints its frame time. Look at the screenshots it saves, and update `scripts/play-test.mjs` when the game's menus work differently on purpose. Add `-- --slow` to imitate a slow processor.
+
+Finish and validate the smallest playable version of the creator's requested core loop and creative direction before offering deployment.
 
 ## Create artwork
 

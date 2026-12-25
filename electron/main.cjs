@@ -1,8 +1,11 @@
 const { app, BrowserWindow } = require("electron");
 const path = require("node:path");
 const game = require("../game.config.json");
+const { shareSteamControllers } = require("./steam-controllers.cjs");
 
-const isDevelopment = process.argv.includes("--dev");
+// Steam always gets full screen; `npm run preview:steam` opens a window on the creator's computer.
+const windowed = process.argv.includes("--windowed");
+const onSteamMachine = process.platform === "linux";
 
 app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");
 app.setName(game.title);
@@ -15,7 +18,7 @@ function createWindow() {
     height: 1080,
     minWidth: 960,
     minHeight: 540,
-    fullscreen: !isDevelopment,
+    fullscreen: !windowed,
     autoHideMenuBar: true,
     backgroundColor: "#08090d",
     title: game.title,
@@ -24,6 +27,7 @@ function createWindow() {
       backgroundThrottling: false,
       contextIsolation: true,
       nodeIntegration: false,
+      ...(onSteamMachine ? { preload: path.join(__dirname, "preload.cjs") } : {}),
       sandbox: true,
     },
   });
@@ -33,13 +37,13 @@ function createWindow() {
     window.focus();
   });
 
+  if (onSteamMachine) {
+    shareSteamControllers(window);
+  }
+
   window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
 
-  if (isDevelopment) {
-    void window.loadURL("http://127.0.0.1:5173");
-  } else {
-    void window.loadFile(path.join(__dirname, "..", "dist", "index.html"));
-  }
+  void window.loadFile(path.join(__dirname, "..", "dist", "index.html"));
 }
 
 app.whenReady().then(() => {

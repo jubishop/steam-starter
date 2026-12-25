@@ -81,7 +81,7 @@ function desktopStringEscape(value) {
     .replaceAll("\t", "\\t");
 }
 
-function run(command, args, { cwd = projectRoot, input, capture = false } = {}) {
+function run(command, args, { cwd = projectRoot, input = undefined, capture = false } = {}) {
   return new Promise((resolveRun, reject) => {
     let stdout = "";
     const child = spawn(command, args, {
