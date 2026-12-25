@@ -102,6 +102,14 @@ describe("Steam Input copies", () => {
     expect(controllers.connectedCount).toBe(2);
   });
 
+  it("keeps a press when Steam Input hides the real controller a moment later", () => {
+    read([fakeGamepad(0), virtual()]);
+    read([fakeGamepad(0), virtual(["a"])]);
+    read([null, virtual(["a"])]);
+    expect(activeIndexes()).toEqual([1]);
+    expect(controllers.active[0]?.pressedThisFrame("a")).toBe(true);
+  });
+
   it("uses every virtual controller at once when Steam Input hides the real ones", () => {
     read([virtual([], 0), virtual([], 1)]);
     expect(controllers.connectedCount).toBe(2);

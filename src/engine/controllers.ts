@@ -1,3 +1,4 @@
+import { STEAM_INPUT_GAMEPAD } from "./gamepads";
 import { applyStickDeadzone, type Vec2 } from "./math";
 
 /** Button names in the browser's "standard" gamepad order. */
@@ -22,8 +23,6 @@ const STICK_DEADZONE = 0.18;
 
 /** How far apart one press can reach a controller and its Steam Input copy. */
 export const DUPLICATE_WINDOW_MS = 80;
-
-const STEAM_INPUT_GAMEPAD = /\bVendor:\s*28de\b.*\bProduct:\s*11ff\b/i;
 
 function heldButtons(gamepad: Gamepad): number {
   let held = 0;
@@ -169,7 +168,9 @@ export class Controllers {
     const pressed = held & ~(this.virtualHeld.get(id) ?? 0);
     this.virtualHeld.set(id, held);
     if (!hasReal) {
-      return pressed;
+      const waiting = this.virtualPresses.get(id)?.buttons ?? 0;
+      this.virtualPresses.delete(id);
+      return pressed | waiting;
     }
     if (pressed !== 0 && !this.virtualPresses.has(id)) {
       this.virtualPresses.set(id, { at: now, buttons: pressed });
