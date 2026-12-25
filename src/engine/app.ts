@@ -1,6 +1,7 @@
 import type * as THREE from "three";
 
 import { type Controller, Controllers, IDLE_CONTROLLER } from "./controllers";
+import { readGamepads } from "./gamepads";
 import { Session } from "./session";
 import { STEP_SECONDS, Stepper } from "./stepper";
 import { Viewport } from "./viewport";
@@ -33,7 +34,7 @@ export interface Screens {
 
 /** Connects controllers, players, menus, timing, and drawing to one game. */
 export class App {
-  private readonly controllers = new Controllers(() => navigator.getGamepads());
+  private readonly controllers = new Controllers(readGamepads);
   private readonly session = new Session();
   private readonly stepper = new Stepper();
   private readonly viewport: Viewport;
