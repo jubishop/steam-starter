@@ -42,7 +42,7 @@ After the first playable version has been built, say this in the game project's 
 
 The assistant runs the checks and `npm run shipit` for you. The creator computer can use macOS or Windows; the deployment tools do not require Fish or `rsync`. Each new game appears in the Steam library by itself, and updates need no terminal commands.
 
-The assistant probes SSH before discussing setup. If the Steam Machine does not respond, it asks the creator to power it on or wake it and retries; it does not repeat the one-time `sshd` instructions. If `deck@steamdeck.local` accepts the creator computer's key, deployment continues without setup guidance. Otherwise, the first computer-trust setup needs a parent to enter the Steam Machine password once. Enter it only into the password prompt; never put it in chat.
+The assistant probes SSH before discussing setup. If the Steam Machine does not respond, it asks the creator to power it on or wake it and retries; it does not repeat the one-time `sshd` instructions. If the Steam Machine accepts the creator computer's key, deployment continues without setup guidance. Otherwise, the first computer-trust setup needs a parent to enter the Steam Machine password once. Enter it only into the password prompt; never put it in chat.
 
 ## Included foundation
 

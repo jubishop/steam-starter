@@ -57,7 +57,7 @@ Use the [make-steam-game skill](.agents/skills/make-steam-game/SKILL.md) to crea
 ## Safety
 
 - Never request, display, or store the Steam Machine password in chat or repository files.
-- Never reuse a nonempty local folder for a new game. Deploy only to the folder derived from the current game's validated slug, `/home/deck/Games/<game-slug>` on `deck@steamdeck.local` by default.
+- Never reuse a nonempty local folder for a new game. Deploy only to the folder derived from the current game's validated slug, at the address and path in the skill's [deployment design](.agents/skills/make-steam-game/references/deployment.md).
 - Keep saves outside the deployed game directory so a clean deployment cannot remove progress.
 
 ## Creator tools
