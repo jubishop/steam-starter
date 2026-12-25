@@ -4,7 +4,15 @@ import { resolve } from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { isMatchingElectronDistribution, npmInvocation } from "./deployment.mjs";
+import {
+  changedFiles,
+  FILE_LIST,
+  formatHashes,
+  hashFiles,
+  isMatchingElectronDistribution,
+  npmInvocation,
+  parseHashes,
+} from "./deployment.mjs";
 
 const testDirectory = resolve(tmpdir(), `steam-starter-deployment-${process.pid}`);
 
@@ -35,5 +43,21 @@ describe("deployment helpers", () => {
 
     await expect(isMatchingElectronDistribution(testDirectory, "43.4.0")).resolves.toBe(true);
     await expect(isMatchingElectronDistribution(testDirectory, "43.5.0")).resolves.toBe(false);
+  });
+
+  it("finds the files that differ from the deployed ones", async () => {
+    await mkdir(resolve(testDirectory, "resources"), { recursive: true });
+    await writeFile(resolve(testDirectory, "engine"), "same");
+    await writeFile(resolve(testDirectory, "resources/app.asar"), "new game");
+    await writeFile(resolve(testDirectory, FILE_LIST), "an older list");
+    const local = await hashFiles(testDirectory);
+    expect([...local.keys()].sort()).toEqual(["engine", "resources/app.asar"]);
+
+    const deployed = parseHashes(
+      `${local.get("engine")}  ./engine\n${"0".repeat(64)}  ./resources/app.asar\n${"1".repeat(64)}  ./removed\n`,
+    );
+    expect(changedFiles(local, deployed)).toEqual(["resources/app.asar"]);
+    expect(changedFiles(local, new Map()).sort()).toEqual(["engine", "resources/app.asar"]);
+    expect(formatHashes(new Map([["a b", "f".repeat(64)]]))).toBe(`${"f".repeat(64)}  a b\n`);
   });
 });

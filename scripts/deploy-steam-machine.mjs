@@ -1,10 +1,17 @@
 import { spawn } from "node:child_process";
-import { createHash } from "node:crypto";
-import { access, chmod, copyFile, cp, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
-import { dirname, posix, resolve } from "node:path";
+import { access, chmod, copyFile, cp, mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { isMatchingElectronDistribution, npmInvocation } from "./lib/deployment.mjs";
+import {
+  changedFiles,
+  FILE_LIST,
+  formatHashes,
+  hashFiles,
+  isMatchingElectronDistribution,
+  npmInvocation,
+  parseHashes,
+} from "./lib/deployment.mjs";
 import { probeSteamMachine, steamMachineTarget } from "./lib/steam-machine.mjs";
 
 process.on("uncaughtException", reportFailure);
@@ -56,14 +63,12 @@ if (!expectedRemote.test(remoteDirectory)) {
   throw new Error("STEAM_MACHINE_TARGET must be a game folder under /home/<user>/Games/.");
 }
 
-const launcherDirectory = `/home/${steamUser}/.local/share/applications`;
-const launcherPath = `${launcherDirectory}/${game.appId}.desktop`;
-const launcherBuild = resolve(releaseDirectory, `${game.appId}.desktop`);
+const launcherPath = `/home/${steamUser}/.local/share/applications/${game.appId}.desktop`;
 const remoteArchive = `/home/${steamUser}/Games/.${game.slug}.deploy.tar.gz`;
 const localArchive = resolve(releaseDirectory, `${game.slug}-linux-x64.tar.gz`);
 const wrapperPath = resolve(buildDirectory, game.slug);
 const binaryPath = resolve(buildDirectory, `${game.slug}-bin`);
-const shortcutTool = await readFile(resolve(projectRoot, "scripts/find-steam-shortcut.py"), "utf8");
+const uploadList = resolve(releaseDirectory, "upload-files.txt");
 
 function escapeRegExp(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
@@ -81,11 +86,13 @@ function desktopStringEscape(value) {
     .replaceAll("\t", "\\t");
 }
 
-function run(command, args, { cwd = projectRoot, input = undefined, capture = false } = {}) {
+function run(command, args, { input = undefined, capture = false } = {}) {
   return new Promise((resolveRun, reject) => {
     let stdout = "";
     const child = spawn(command, args, {
-      cwd,
+      cwd: projectRoot,
+      // Keeps macOS from adding its own metadata files to the archive.
+      env: { ...process.env, COPYFILE_DISABLE: "1" },
       stdio: input === undefined
         ? capture ? ["ignore", "pipe", "inherit"] : "inherit"
         : ["pipe", capture ? "pipe" : "inherit", "inherit"],
@@ -113,21 +120,12 @@ async function mustRun(command, args, options = {}) {
   return result.stdout.trim();
 }
 
-async function localHash(path) {
-  return createHash("sha256").update(await readFile(path)).digest("hex");
-}
-
-async function remoteHash(path) {
-  const output = await mustRun("ssh", [remote, `sha256sum -- ${shellQuote(path)}`], { capture: true });
-  return output.split(/\s+/u)[0];
-}
-
-async function verifySame(localPath, remotePath, label) {
-  const [local, deployed] = await Promise.all([localHash(localPath), remoteHash(remotePath)]);
-  if (local !== deployed) {
-    throw new Error(`${label} hash differs after deployment.`);
-  }
-  console.log(`Verified ${label}.`);
+/** Runs one of the packaging scripts on the Steam Machine and returns what it prints. */
+async function runRemoteScript(interpreter, name, args) {
+  return mustRun("ssh", [remote, `${interpreter} ${args.map(shellQuote).join(" ")}`], {
+    capture: true,
+    input: await readFile(resolve(projectRoot, "packaging", name), "utf8"),
+  });
 }
 
 async function packageLinux() {
@@ -205,170 +203,48 @@ const launcher = launcherTemplate.replace(
   /@(PRODUCT_NAME|DESCRIPTION|EXECUTABLE|WORKING_DIRECTORY|ICON|DESKTOP_NAME)@/gu,
   (_match, key) => launcherValues[key],
 );
-await writeFile(launcherBuild, launcher, "utf8");
+await writeFile(resolve(buildDirectory, "resources/launcher.desktop"), launcher, "utf8");
 
-await rm(localArchive, { force: true });
-await mustRun("tar", ["-czf", localArchive, "-C", buildDirectory, "."]);
-
-console.log(`Uploading to ${remote}:${remoteDirectory}...`);
-await mustRun("ssh", [remote, `mkdir -p ${shellQuote(`/home/${steamUser}/Games`)} ${shellQuote(launcherDirectory)}`]);
-await mustRun("scp", [localArchive, `${remote}:${remoteArchive}`]);
-
-const installScript = `
-set -euo pipefail
-target=$1
-next=$2
-previous=$3
-archive=$4
-slug=$5
-activated=0
-had_previous=0
-cleanup() {
-  status=$?
-  if [ "$status" -ne 0 ] && [ "$activated" -eq 1 ]; then
-    rm -rf -- "$target"
-    if [ "$had_previous" -eq 1 ] && [ -e "$previous" ]; then
-      mv -- "$previous" "$target"
-    fi
-  fi
-  rm -rf -- "$next"
-  rm -f -- "$archive"
-  if [ "$status" -eq 0 ]; then
-    rm -rf -- "$previous"
-  fi
-  exit "$status"
-}
-trap cleanup EXIT
-rm -rf -- "$next" "$previous"
-mkdir -p -- "$next"
-tar -xzf "$archive" -C "$next"
-chmod 0755 "$next/$slug" "$next/$slug-bin"
-test -x "$next/$slug"
-test -x "$next/$slug-bin"
-test -r "$next/resources/app.asar"
-if [ -e "$target" ]; then
-  mv -- "$target" "$previous"
-  had_previous=1
-fi
-mv -- "$next" "$target"
-activated=1
-test -x "$target/$slug"
-test -r "$target/resources/app.asar"
-`;
-await mustRun(
-  "ssh",
-  [
-    remote,
-    `bash -s -- ${shellQuote(remoteDirectory)} ${shellQuote(`${remoteDirectory}.next`)} ${shellQuote(`${remoteDirectory}.previous`)} ${shellQuote(remoteArchive)} ${shellQuote(game.slug)}`,
-  ],
-  { input: installScript },
-);
-
-console.log("Installing the Desktop launcher...");
-await mustRun("scp", [launcherBuild, `${remote}:${launcherPath}`]);
-await mustRun(
-  "ssh",
-  [
-    remote,
-    `chmod 0644 ${shellQuote(launcherPath)} && desktop-file-validate ${shellQuote(launcherPath)} && update-desktop-database ${shellQuote(launcherDirectory)} && test -r ${shellQuote(launcherPath)}`,
-  ],
-);
-
-console.log("Looking for the Steam library shortcut...");
-const shortcutOutput = await mustRun(
-  "ssh",
-  [remote, `python3 - ${shellQuote(`${remoteDirectory}/${game.slug}`)}`],
-  { capture: true, input: shortcutTool },
-);
-const shortcuts = shortcutOutput
-  ? shortcutOutput.split(/\r?\n/u).map((line) => line.split("\t"))
-  : [];
-
-let steamWasActive = false;
-if (shortcuts.length === 0) {
-  console.log(`Steam shortcut not found yet. In Desktop Mode, add ${game.title} as a Non-Steam Game once, then deploy again.`);
-} else {
-  const expectedGrid = new RegExp(`^/home/${escapeRegExp(steamUser)}/\\.local/share/Steam/userdata/[0-9]+/config/grid$`, "u");
-  for (const fields of shortcuts) {
-    if (fields.length !== 2 || !/^[0-9]+$/u.test(fields[0]) || !expectedGrid.test(fields[1])) {
-      throw new Error(`Unexpected Steam shortcut lookup result: ${fields.join(" ")}`);
-    }
-  }
-
-  for (const [appId, gridDirectory] of shortcuts) {
-    await mustRun("ssh", [remote, `mkdir -p ${shellQuote(gridDirectory)}`]);
-    const artwork = [
-      ["steam-grid-portrait.png", `${appId}p.png`],
-      ["steam-grid-landscape.png", `${appId}.png`],
-      ["steam-icon.jpg", `${appId}_icon.jpg`],
-      ["steam-hero.png", `${appId}_hero.png`],
-      ["steam-logo.png", `${appId}_logo.png`],
-    ];
-    for (const [source, destination] of artwork) {
-      await mustRun("scp", [resolve(projectRoot, "assets", source), `${remote}:${gridDirectory}/${destination}`]);
-    }
-    console.log(`Installed Steam artwork for shortcut ${appId}.`);
-  }
-
-  const steamState = await run(
+// Electron makes up nearly all of a game's size and rarely changes, so send only what differs.
+const files = await hashFiles(buildDirectory);
+const deployedFiles = parseHashes(
+  await mustRun(
     "ssh",
-    [remote, "systemctl --user is-active steam-launcher.service 2>/dev/null || true"],
+    [
+      remote,
+      `mkdir -p ${shellQuote(`/home/${steamUser}/Games`)} && if cd ${shellQuote(remoteDirectory)} 2>/dev/null; then find . -type f -exec sha256sum {} +; fi`,
+    ],
     { capture: true },
-  );
-  steamWasActive = steamState.stdout.trim() === "active";
-
-  let metadataError;
-  try {
-    if (steamWasActive) {
-      console.log("Stopping Steam briefly to update shortcut metadata...");
-      await mustRun(
-        "ssh",
-        [remote, "systemctl --user stop steam-launcher.service && ! pgrep -x steam >/dev/null"],
-      );
-    }
-    for (const [appId, gridDirectory] of shortcuts) {
-      const shortcutFile = `${posix.dirname(gridDirectory)}/shortcuts.vdf`;
-      const iconPath = `${gridDirectory}/${appId}_icon.jpg`;
-      await mustRun(
-        "ssh",
-        [
-          remote,
-          `python3 - --set-icon ${shellQuote(appId)} ${shellQuote(iconPath)} ${shellQuote(`${remoteDirectory}/${game.slug}`)} ${shellQuote(shortcutFile)}`,
-        ],
-        { input: shortcutTool },
-      );
-    }
-  } catch (error) {
-    metadataError = error;
-  } finally {
-    if (steamWasActive) {
-      console.log("Restarting Steam...");
-      const restart = await run("ssh", [remote, "systemctl --user start steam-launcher.service"]);
-      if (restart.code !== 0 && !metadataError) {
-        metadataError = new Error("Steam did not restart after its shortcut metadata update.");
-      }
-    }
-  }
-  if (metadataError) {
-    throw metadataError;
-  }
-}
-
-await verifySame(wrapperPath, `${remoteDirectory}/${game.slug}`, "launcher");
-await verifySame(
-  resolve(buildDirectory, "resources/app.asar"),
-  `${remoteDirectory}/resources/app.asar`,
-  "packaged game",
+  ),
 );
-for (const [appId, gridDirectory] of shortcuts) {
-  await verifySame(resolve(projectRoot, "assets/steam-icon.jpg"), `${gridDirectory}/${appId}_icon.jpg`, "compact Steam icon");
+const changed = changedFiles(files, deployedFiles);
+await writeFile(resolve(buildDirectory, FILE_LIST), formatHashes(files), "utf8");
+await writeFile(uploadList, [...changed, FILE_LIST].join("\n"), "utf8");
+await rm(localArchive, { force: true });
+await mustRun("tar", ["-czf", localArchive, "-C", buildDirectory, "-T", uploadList]);
+
+const { size } = await stat(localArchive);
+console.log(
+  `Uploading ${changed.length} of ${files.size} files (${(size / 1_000_000).toFixed(1)} MB) to ${remote}:${remoteDirectory}...`,
+);
+await mustRun("scp", [localArchive, `${remote}:${remoteArchive}`]);
+await runRemoteScript("bash -s --", "install-game.sh", [remoteDirectory, remoteArchive, game.slug, launcherPath]);
+console.log("Installed the game and verified every file.");
+
+const library = await runRemoteScript("python3 -", "update-steam-library.py", [
+  `${remoteDirectory}/${game.slug}`,
+  `${remoteDirectory}/resources/steam-art`,
+]);
+const libraryMessage = {
+  current: "The Steam library already has this game's artwork, so Steam kept running.",
+  missing: `Steam shortcut not found yet. In Desktop Mode, add ${game.title} as a Non-Steam Game once, then deploy again.`,
+  postponed: "Somebody is playing a game, so Steam kept running. Deploy again later to update this game's artwork in Steam.",
+  updated: "Updated this game's artwork in the Steam library.",
+}[library];
+if (!libraryMessage) {
+  throw new Error(`Unexpected Steam library result: ${library}`);
 }
-if (steamWasActive) {
-  const active = await mustRun("ssh", [remote, "systemctl --user is-active steam-launcher.service"], { capture: true });
-  if (active !== "active") {
-    throw new Error("Steam is not active after deployment.");
-  }
-}
+console.log(libraryMessage);
 
 console.log(`Deployment complete. ${game.title} is installed on the Steam Machine.`);
-console.log("If it is already in Steam, exit and relaunch it to use the new build.");
+console.log("If it is already running, exit and relaunch it to use the new build.");

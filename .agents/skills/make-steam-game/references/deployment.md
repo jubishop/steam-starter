@@ -6,20 +6,18 @@ For another Steam Machine, `STEAM_MACHINE_HOST` and `STEAM_MACHINE_USER` overrid
 
 The deployment:
 
-1. Reads the title, stable application ID, and slug from `game.config.json`.
-2. Builds a Linux x64 Electron directory package.
-   On Windows, if security software briefly locks electron-builder's extracted staging folder, the deployer validates and caches that exact Electron version, then retries from the unpacked distribution.
-3. Installs a wrapper that removes Steam's `LD_PRELOAD` only for Electron, avoiding Chromium zygote crashes while keeping the Electron sandbox enabled.
-4. Uploads one archive, expands it into a staging directory, and replaces only the target folder. It restores the previous directory if activation fails.
-5. Installs and validates a Desktop launcher.
-6. Finds the matching Non-Steam shortcut by its exact executable path.
-7. Installs portrait, landscape, hero, logo, and compact-icon artwork under Steam's numeric shortcut ID.
-8. Stops an active `steam-launcher.service` before editing `shortcuts.vdf`, keeps a one-time backup, writes only the icon field of each shortcut it found, selected by its shortcut ID, and restarts the service.
+1. Reads the title, stable application ID, and slug from `game.config.json`, and builds a Linux x64 Electron folder. On Windows, if security software briefly locks electron-builder's extracted staging folder, the deployer validates and caches that exact Electron version, then retries from the unpacked distribution.
+2. Adds a wrapper that removes Steam's `LD_PRELOAD` only for Electron, avoiding Chromium zygote crashes while keeping the Electron sandbox enabled.
+3. Compares every file's checksum with the installed game and uploads only the files that differ. Electron is nearly all of a game's 130 MB, so most updates send well under 1 MB.
+4. Runs `packaging/install-game.sh` there. It assembles the new version beside the old one, reusing unchanged files, and switches over only after every checksum matches. If anything fails, the old version stays or returns. It then installs the Desktop launcher.
+5. Runs `packaging/update-steam-library.py` there. It finds the game's Non-Steam shortcuts by their exact executable path and gives them the game's artwork and icon.
 
-Safeguards:
+Steam restarts only when that artwork or icon needs to change, since restarting it closes any running game. While somebody is playing, the update waits for a later deployment instead.
 
-- Validate the slug, remote user, remote directory, Steam grid path, and shortcut ID before writes.
-- Preserve unrelated shortcuts and Steam artwork.
-- If a command fails after Steam stops, restart the Steam user service before reporting failure.
-- After deployment, compare hashes for the wrapper and `resources/app.asar`. When a shortcut exists, also verify the compact icon and confirm an initially active `steam-launcher.service` restarted.
-- Treat the first missing shortcut as an expected setup state, not a build failure.
+Safeguards to keep:
+
+- Validate the slug, remote user, and remote folder before writing anything.
+- Preserve unrelated shortcuts and artwork, change `shortcuts.vdf` only while Steam is closed, keep its one-time backup, and restart Steam even after a failure.
+- Treat a missing shortcut as an expected setup state, not a build failure.
+
+`npm run preview:steam` opens the Steam build in a window on the creator's computer, for problems that appear only there.
