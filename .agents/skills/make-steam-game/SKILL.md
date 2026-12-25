@@ -49,7 +49,7 @@ Before discussing setup, run `npm run status:steam`. It prints which SSH case ap
 - **Key accepted (`ready`):** SSH setup is complete, so don't mention passwords or computer trust.
 - **No answer (`unreachable`):** ask the creator to power on or wake the Steam Machine, then retry. Propose the one-time `sshd` activation in [references/setup.md](references/setup.md) only after they confirm it is definitely on and on the same network but port 22 still doesn't answer.
 - **Port 22 answers but rejects the key (`untrusted`):** perform only setup.md's computer-trust step.
-- **Shortcut missing:** guide the creator through setup.md's one-time Non-Steam Game step.
+- **Steam couldn't add the game:** make sure Steam is open there and deploy again. If it still fails, guide the creator through setup.md's Non-Steam Game step.
 
 ## Deploy without sending the creator to a terminal
 

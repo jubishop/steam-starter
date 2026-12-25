@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Give a game's Steam library entries its artwork and icon. Deployment pipes this to `python3 -` over SSH.
+"""Add a game to the Steam library with its artwork and icon. Deployment pipes this to `python3 -` over SSH.
 
-Prints one word: `missing` when the game isn't in the Steam library yet, `current` when nothing needed to
-change, `postponed` when somebody is playing a game, or `updated`. Steam restarts only for `updated`.
+Prints one word: `added`, `updated`, `current` when nothing needed to change, `postponed` when a game is open,
+or `missing` when Steam couldn't add the game. Steam restarts only for `added` and `updated`.
 """
 
 from __future__ import annotations
 
+from collections.abc import Callable
 import glob
 import os
 import shutil
@@ -24,7 +25,7 @@ ARTWORK = (
     ("steam-hero.png", "_hero.png"),
     ("steam-logo.png", "_logo.png"),
 )
-STEAM_EXIT_SECONDS = 15
+STEAM_WAIT_SECONDS = 15
 
 
 def read_cstring(data: bytes, offset: int) -> tuple[str, int]:
@@ -159,23 +160,51 @@ def steam_service(action: str) -> bool:
     return succeeds("systemctl", "--user", action, "steam-launcher.service")
 
 
-def wait_for_steam_to_exit() -> None:
-    for _ in range(STEAM_EXIT_SECONDS * 2):
-        if not succeeds("pgrep", "-x", "steam"):
-            return
+def steam_processes() -> list[str]:
+    return subprocess.run(["pgrep", "-x", "steam"], capture_output=True, text=True, check=False).stdout.split()
+
+
+def game_is_open() -> bool:
+    """Report whether the running Steam has a game open, which restarting it would close."""
+    # An older Steam can leave a game running that nobody can see or close, so only this Steam's games count.
+    steam = steam_processes()
+    return bool(steam) and succeeds("pgrep", "-P", ",".join(steam), "-f", "SteamLaunch AppId=")
+
+
+def wait_until(condition: Callable[[], bool]) -> bool:
+    for _ in range(STEAM_WAIT_SECONDS * 2):
+        if condition():
+            return True
         time.sleep(0.5)
-    raise RuntimeError("Steam did not close, so its library was left alone.")
+    return False
 
 
-def update_library(target: str, art: Path) -> str:
-    entries = find_entries(target, art)
-    if not entries:
-        return "missing"
-    outdated = [entry for entry in entries if not entry.is_current()]
+def add_to_steam(launcher: str) -> bool:
+    """Ask the running Steam to add the game, as `Add to Steam` in SteamOS's file manager does."""
+    if not steam_processes():
+        return False
+    try:
+        return subprocess.run(
+            ["steamos-add-to-steam", launcher],
+            capture_output=True,
+            check=False,
+            env={"DISPLAY": ":0", **os.environ},
+            timeout=STEAM_WAIT_SECONDS,
+        ).returncode == 0
+    except (FileNotFoundError, subprocess.TimeoutExpired):
+        return False
+
+
+def update_library(target: str, art: Path, launcher: str) -> str:
+    result = "updated"
+    if not find_entries(target, art):
+        if not add_to_steam(launcher) or not wait_until(lambda: bool(find_entries(target, art))):
+            return "missing"
+        result = "added"
+    outdated = [entry for entry in find_entries(target, art) if not entry.is_current()]
     if not outdated:
         return "current"
-    # Steam starts every game through a process with this in its command line. Restarting Steam would close it.
-    if succeeds("pgrep", "-f", "[S]teamLaunch AppId="):
+    if game_is_open():
         return "postponed"
 
     # Steam rewrites shortcuts.vdf as it exits, so change the file only while Steam is closed.
@@ -185,21 +214,22 @@ def update_library(target: str, art: Path) -> str:
             print("Restarting Steam to update its library...", file=sys.stderr)
             if not steam_service("stop"):
                 raise RuntimeError("Steam could not be stopped.")
-            wait_for_steam_to_exit()
+            if not wait_until(lambda: not steam_processes()):
+                raise RuntimeError("Steam did not close, so its library was left alone.")
         for entry in outdated:
             entry.update()
     finally:
         if restart and not (steam_service("start") and steam_service("is-active")):
             raise RuntimeError("Steam did not restart after its library update.")
-    return "updated"
+    return result
 
 
 def main() -> int:
-    if len(sys.argv) != 3:
-        print("usage: update-steam-library.py EXECUTABLE ARTWORK_DIRECTORY", file=sys.stderr)
+    if len(sys.argv) != 4:
+        print("usage: update-steam-library.py EXECUTABLE ARTWORK_DIRECTORY LAUNCHER", file=sys.stderr)
         return 2
     try:
-        print(update_library(sys.argv[1], Path(sys.argv[2])))
+        print(update_library(sys.argv[1], Path(sys.argv[2]), sys.argv[3]))
     except (OSError, RuntimeError, ValueError) as error:
         print(error, file=sys.stderr)
         return 1

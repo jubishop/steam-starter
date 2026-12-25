@@ -235,10 +235,12 @@ console.log("Installed the game and verified every file.");
 const library = await runRemoteScript("python3 -", "update-steam-library.py", [
   `${remoteDirectory}/${game.slug}`,
   `${remoteDirectory}/resources/steam-art`,
+  launcherPath,
 ]);
 const libraryMessage = {
+  added: `Added ${game.title} to the Steam library with its artwork.`,
   current: "The Steam library already has this game's artwork, so Steam kept running.",
-  missing: `Steam shortcut not found yet. In Desktop Mode, add ${game.title} as a Non-Steam Game once, then deploy again.`,
+  missing: `Steam couldn't add ${game.title} to its library. Make sure Steam is open there, then deploy again.`,
   postponed: "A game is open on the Steam Machine, so Steam kept running. Close it and deploy again to update this game's artwork in Steam.",
   updated: "Updated this game's artwork in the Steam library.",
 }[library];

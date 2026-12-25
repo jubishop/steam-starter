@@ -24,13 +24,23 @@ case $2 in
   start) test ! -e broken && touch running ;;
 esac
 """
+# Only a game that the running Steam started counts, since one left over from an earlier Steam can't be closed there.
 PGREP = """#!/bin/sh
 cd "$STEAM_STATE" || exit 1
-case $1 in
-  -x) test -e running ;;
-  -f) test -e playing ;;
+case "$*" in
+  "-x steam") test -e running && printf '100\\n200\\n' ;;
+  "-P 100,200 -f SteamLaunch AppId=") test -e playing && echo 300 ;;
+  *) exit 2 ;;
 esac
 """
+# Steam adds the game itself, a moment after SteamOS's tool asks it to.
+ADD_TO_STEAM = """#!/bin/sh
+cd "$STEAM_STATE" || exit 1
+test -n "$DISPLAY" && test -e to-add.vdf || exit 1
+echo "add:$1" >> events
+(sleep 0.6; cp to-add.vdf "$(cat vdf-path)") >/dev/null 2>&1 &
+"""
+LAUNCHER = "/home/deck/.local/share/applications/demo.desktop"
 
 
 def text(key, value):
@@ -81,10 +91,11 @@ class UpdateSteamLibraryTests(unittest.TestCase):
         (self.state / "running").touch()
         tools = base / "tools"
         tools.mkdir()
-        for name, source in (("systemctl", SYSTEMCTL), ("pgrep", PGREP)):
+        for name, source in (("systemctl", SYSTEMCTL), ("pgrep", PGREP), ("steamos-add-to-steam", ADD_TO_STEAM)):
             (tools / name).write_text(source)
             (tools / name).chmod(0o755)
         self.env = {key: value for key, value in os.environ.items() if not key.startswith("PYTHON")}
+        self.env.pop("DISPLAY", None)
         self.env.update(HOME=str(base / "home"), STEAM_STATE=str(self.state), PATH=f"{tools}:{os.environ['PATH']}")
 
     def vdf(self, user, data):
@@ -96,7 +107,7 @@ class UpdateSteamLibraryTests(unittest.TestCase):
 
     def run_tool(self, target=GAME):
         # Deployment pipes the script to `python3 -` on the Steam Machine.
-        return subprocess.run([sys.executable, "-", target, str(self.art)], input=TOOL, env=self.env,
+        return subprocess.run([sys.executable, "-", target, str(self.art), LAUNCHER], input=TOOL, env=self.env,
                               text=True, capture_output=True, timeout=60)
 
     def assert_result(self, expected, **options):
@@ -116,7 +127,43 @@ class UpdateSteamLibraryTests(unittest.TestCase):
         for name, suffix in zip(ART, SUFFIXES):
             self.assertEqual((path.parent / f"grid/{app_id}{suffix}").read_bytes(), name.encode())
 
-    def test_game_not_in_steam_yet_changes_nothing(self):
+    def steam_will_add(self, path, shortcuts):
+        (self.state / "to-add.vdf").write_bytes(shortcuts)
+        (self.state / "vdf-path").write_text(str(path))
+
+    def test_a_new_game_is_added_to_steam_with_its_artwork(self):
+        other = shortcut(0, 3000000009, "/home/deck/Games/other/other", "/other.png")
+        path = self.vdf("111", library(other))
+        self.steam_will_add(path, library(other, shortcut(1, 3000000001, f'"{GAME}"')))
+
+        self.assert_result("added")
+
+        icon = self.icon(path, 3000000001)
+        self.assertEqual(path.read_bytes(), library(other, shortcut(1, 3000000001, f'"{GAME}"', icon)))
+        self.assert_artwork(path, 3000000001)
+        self.assertEqual(self.events(), [f"add:{LAUNCHER}", "is-active", "stop", "start", "is-active"])
+        self.assert_result("current")
+        self.assertEqual(self.events(), [])
+
+    def test_a_new_game_waits_for_its_artwork_while_a_game_is_open(self):
+        path = self.vdf("111", library())
+        self.steam_will_add(path, library(shortcut(0, 3000000001, GAME)))
+        (self.state / "playing").touch()
+
+        self.assert_result("postponed")
+
+        self.assertEqual(self.events(), [f"add:{LAUNCHER}"])
+
+    def test_a_new_game_is_not_added_while_steam_is_closed(self):
+        path = self.vdf("111", library())
+        self.steam_will_add(path, library(shortcut(0, 3000000001, GAME)))
+        (self.state / "running").unlink()
+
+        self.assert_result("missing")
+
+        self.assertEqual(self.events(), [])
+
+    def test_a_game_steam_cannot_add_changes_nothing(self):
         path = self.vdf("111", library(shortcut(0, 3000000001, f"{GAME}-other"),
                                        shortcut(1, 3000000002, "/home/deck/Games/demo")))
         original = path.read_bytes()

@@ -10,14 +10,14 @@ The deployment:
 2. Adds a wrapper that removes Steam's `LD_PRELOAD` only for Electron, avoiding Chromium zygote crashes while keeping the Electron sandbox enabled.
 3. Compares every file's checksum with the installed game and uploads only the files that differ. Electron is nearly all of a game's 130 MB, so most updates send well under 1 MB.
 4. Runs `packaging/install-game.sh` there. It assembles the new version beside the old one, reusing unchanged files, and switches over only after every checksum matches. If anything fails, the old version stays or returns. It then installs the Desktop launcher.
-5. Runs `packaging/update-steam-library.py` there. It finds the game's Non-Steam shortcuts by their exact executable path and gives them the game's artwork and icon.
+5. Runs `packaging/update-steam-library.py` there. It finds the game's Non-Steam shortcuts by their exact executable path, first adding one with SteamOS's `steamos-add-to-steam` if there is none, and gives them the game's artwork and icon.
 
-Steam restarts only when that artwork or icon needs to change, since restarting it closes any running game. While somebody is playing, the update waits for a later deployment instead.
+Steam restarts only when that artwork or icon needs to change, since restarting it closes any running game. While a game is open, the update waits for a later deployment instead.
 
 Safeguards to keep:
 
 - Validate the slug, remote user, and remote folder before writing anything.
 - Preserve unrelated shortcuts and artwork, change `shortcuts.vdf` only while Steam is closed, keep its one-time backup, and restart Steam even after a failure.
-- Treat a missing shortcut as an expected setup state, not a build failure.
+- Treat a game Steam couldn't add as installed, not as a failed deployment.
 
 `npm run preview:steam` opens the Steam build in a window on the creator's computer, for problems that appear only there.
