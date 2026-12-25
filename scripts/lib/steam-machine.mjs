@@ -1,13 +1,59 @@
 import { spawn } from "node:child_process";
 import { lookup } from "node:dns/promises";
+import { readFileSync } from "node:fs";
+import { writeFile } from "node:fs/promises";
 import { createConnection } from "node:net";
+import { homedir } from "node:os";
+import { join } from "node:path";
 
 const namePattern = /^[A-Za-z0-9._-]+$/u;
 const wakeRemedy = "Power on or wake the Steam Machine, confirm it is on the same network, and try again.";
 
-export function steamMachineTarget(env = process.env) {
-  const host = env.STEAM_MACHINE_HOST || "steamdeck.local";
-  const user = env.STEAM_MACHINE_USER || "deck";
+// Outside the project, since every game on this computer shares one Steam Machine.
+const savedAddressFile = join(homedir(), ".steam-machine.json");
+
+function readSavedAddress(file) {
+  let text;
+  try {
+    text = readFileSync(file, "utf8");
+  } catch (error) {
+    if (error?.code === "ENOENT") {
+      return {};
+    }
+    throw error;
+  }
+  try {
+    const { host, user } = JSON.parse(text);
+    if ([host, user].every((name) => typeof name === "string" && namePattern.test(name))) {
+      return { host, user };
+    }
+  } catch {
+    // Reported below, like any other unusable content.
+  }
+  throw new Error(`${file} is damaged. Delete it, then set up the Steam Machine again.`);
+}
+
+/** Remembers the address for every later command on this computer. */
+export async function saveSteamMachineAddress({ host, user }, file = savedAddressFile) {
+  await writeFile(file, `${JSON.stringify({ host, user }, null, 2)}\n`, "utf8");
+}
+
+/** Removes the variables that earlier setups saved in Windows, which would override the saved address. */
+export function removeWindowsVariables(names = ["STEAM_MACHINE_HOST", "STEAM_MACHINE_USER"]) {
+  const list = names.map((name) => `'${name}'`).join(", ");
+  const command = `${list} | ForEach-Object { [Environment]::SetEnvironmentVariable($_, $null, 'User') }`;
+  return new Promise((resolveRun, reject) => {
+    const child = spawn("powershell", ["-NoProfile", "-NonInteractive", "-Command", command], { stdio: "inherit" });
+    child.once("error", reject);
+    child.once("close", resolveRun);
+  });
+}
+
+/** Resolves each part of the address from the environment, then the saved file, then the default. */
+export function steamMachineTarget(env = process.env, file = savedAddressFile) {
+  const saved = readSavedAddress(file);
+  const host = env.STEAM_MACHINE_HOST || saved.host || "steamdeck.local";
+  const user = env.STEAM_MACHINE_USER || saved.user || "deck";
   if (!namePattern.test(host)) {
     throw new Error("STEAM_MACHINE_HOST contains unsupported characters.");
   }

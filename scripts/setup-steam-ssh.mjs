@@ -3,7 +3,12 @@ import { access, mkdir, readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { resolve } from "node:path";
 
-import { probeSteamMachine, steamMachineTarget } from "./lib/steam-machine.mjs";
+import {
+  probeSteamMachine,
+  removeWindowsVariables,
+  saveSteamMachineAddress,
+  steamMachineTarget,
+} from "./lib/steam-machine.mjs";
 
 process.on("uncaughtException", reportFailure);
 process.on("unhandledRejection", reportFailure);
@@ -20,7 +25,7 @@ function reportFailure(error) {
 }
 
 const steamMachine = steamMachineTarget();
-const { host: steamHost, user: steamUser, remote } = steamMachine;
+const { remote } = steamMachine;
 const sshDirectory = resolve(homedir(), ".ssh");
 const keyPath = resolve(sshDirectory, "id_ed25519");
 
@@ -38,11 +43,19 @@ function run(command, args, { input = undefined } = {}) {
   });
 }
 
+async function rememberAddress() {
+  await saveSteamMachineAddress(steamMachine);
+  if (process.platform === "win32") {
+    await removeWindowsVariables();
+  }
+}
+
 const probe = await probeSteamMachine(steamMachine);
 if (probe.status === "unreachable") {
   throw new Error(probe.message);
 }
 if (probe.status === "ready") {
+  await rememberAddress();
   console.log("Steam Machine SSH is already ready.");
   process.exit(0);
 }
@@ -89,15 +102,11 @@ if (copyStatus !== 0) {
   process.exit(copyStatus);
 }
 
-if (process.platform === "win32") {
-  await run("setx", ["STEAM_MACHINE_HOST", steamHost]);
-  await run("setx", ["STEAM_MACHINE_USER", steamUser]);
-}
-
 const verification = await probeSteamMachine(steamMachine);
 if (verification.status !== "ready") {
   console.error(`SSH key setup did not complete. ${verification.message}`);
   process.exit(1);
 }
 
+await rememberAddress();
 console.log("Steam Machine SSH setup is complete. Future deploys do not need a password.");
