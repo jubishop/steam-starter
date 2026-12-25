@@ -8,11 +8,9 @@ This normally needs a parent once:
 
 1. Enter Desktop Mode on the Steam Machine.
 2. Open Konsole.
-3. Run `sudo systemctl enable --now sshd`.
-4. Enter the parent-provided admin password into the password prompt. Typed characters are intentionally invisible.
+3. If the `deck` account has no password yet, run `passwd` and choose one.
+4. Run `sudo systemctl enable --now sshd`, and enter that password at its prompt. Typed characters are intentionally invisible.
 5. Leave Konsole open until the creator-computer setup succeeds.
-
-If the `deck` account has no password yet, the parent can run `passwd` first and choose one.
 
 ## 2. Trust the creator computer through SSH
 

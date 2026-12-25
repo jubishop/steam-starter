@@ -1,18 +1,14 @@
 # Deployment design
 
-`npm run shipit` runs `npm run check`, then the Node deployment script, which invokes the current npm CLI through Node to avoid Windows `.cmd` process-launch failures.
-
 Status checks, setup, and deployments use the address that [setup](setup.md#2-trust-the-creator-computer-through-ssh) saved in `.steam-machine.json` in the creator's home folder on macOS and Windows, never with the password, or `deck@steamdeck.local` if there is none. `STEAM_MACHINE_HOST` and `STEAM_MACHINE_USER` each override their part of it, and `STEAM_MACHINE_TARGET` overrides the deployment's `/home/<user>/Games/<game-slug>` folder.
 
-The deployment:
+`npm run shipit` runs `npm run check`, then `scripts/deploy-steam-machine.mjs`, which:
 
-1. Reads the title, stable application ID, and slug from `game.config.json`, and builds a Linux x64 Electron folder. On Windows, if security software briefly locks electron-builder's extracted staging folder, the deployer validates and caches that exact Electron version, then retries from the unpacked distribution.
-2. Adds a wrapper that removes Steam's `LD_PRELOAD` only for Electron, avoiding Chromium zygote crashes while keeping the Electron sandbox enabled.
-3. Compares every file's checksum with the installed game and uploads only the files that differ. Electron is nearly all of a game's 130 MB, so most updates send well under 1 MB.
-4. Runs `packaging/install-game.sh` there. It assembles the new version beside the old one, reusing unchanged files, and switches over only after every checksum matches. If anything fails, the old version stays or returns. It then installs the Desktop launcher.
-5. Runs `packaging/update-steam-library.py` there. It finds the game's Non-Steam shortcuts by their exact executable path, first adding one with SteamOS's `steamos-add-to-steam` if there is none, and gives them the game's artwork and icon.
-
-Steam restarts only when that artwork or icon needs to change, since restarting it closes any running game. While a game is open, the update waits for a later deployment instead.
+1. Builds a Linux x64 Electron folder, running npm through Node because launching npm's `.cmd` file fails on Windows. If Windows security software locks Electron's extracted files, it retries from a cached copy.
+2. Starts the game through `packaging/steam-launcher`, which removes Steam's `LD_PRELOAD` so Electron's sandbox can stay on without crashing.
+3. Uploads only the files whose checksums differ. Electron is nearly all of a game's 130 MB, so most updates send well under 1 MB.
+4. Runs `packaging/install-game.sh` there, which keeps the old version unless every checksum of the new one matches, then installs the Desktop launcher.
+5. Runs `packaging/update-steam-library.py` there, which finds the game's Non-Steam shortcuts by their executable path, or has SteamOS add one, and gives them its artwork and icon. It restarts Steam only when those need to change, and never while a game is open.
 
 Safeguards to keep:
 
