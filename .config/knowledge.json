@@ -5,7 +5,7 @@
       "path": ".",
       "pattern": "README.md",
       "context": {
-        "/": "The project's purpose, main entry points, and development setup."
+        "/": "The project's purpose and how a creator starts, plays, and deploys a game."
       }
     },
     "memory": {

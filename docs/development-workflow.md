@@ -21,13 +21,33 @@ Setup needs Git, Python 3, and QMD, plus direnv when the project has an
 Create `.envrc` only when the project needs environment settings, and review
 it before running `direnv allow`; search does not need it.
 
-## Project commands and boundaries
+## What a new game gets
 
-The maintainer foundation is optional for game creators. Its Git, Python,
-ShellCheck, QMD, and direnv tools are supported on macOS and Linux; they
-do not become prerequisites for the Node-only macOS/Windows game workflow.
-This boundary was confirmed on October 1, 2026 to preserve creator portability.
-Creator commands and Steam deployment remain unchanged.
+Creators start a game from GitHub's ZIP of `main`, or from `git archive` when
+an assistant is working in this checkout. Both follow the `export-ignore`
+entries in `.gitattributes`, so a game never gets the files only this
+repository uses: the Project Starter tooling, `docs/`, `memory/`, `tests/`,
+and the Starter workflow. This was decided on December 24, 2026, over a
+preparation script in each game, which an assistant could skip. A copy made
+with GitHub's template button or `git clone` keeps the files; that is
+accepted, since the instructions use neither.
+
+`export-ignore` can't remove the Project Starter block inside `AGENTS.md`, so
+the instructions in `README.md` and the project skill have the assistant
+delete it, and `npm run check` fails in a finished game that still has it.
+
+- Leave a new file out in `.gitattributes` when only this repository uses it.
+- Keep a mention of a left-out file out of every page and script games get.
+  Put it here, or in another file that is left out.
+
+`bin/make-game-copy <folder>` writes the copy a game starts from, from the
+current commit and any uncommitted changes to tracked files.
+`tests/test_game_copy.py` checks that such a copy has only the expected files,
+no mention of the others, and no broken links.
+
+The maintainer tools need Git, Python, ShellCheck, QMD, and direnv, on macOS
+or Linux. They never become prerequisites for the Node-only macOS/Windows game
+workflow, a boundary confirmed on October 1, 2026 to keep it portable.
 
 ## Checks
 
@@ -42,12 +62,19 @@ handling.
 `npm run test:play` plays the production build in Electron with simulated
 controllers and saves screenshots to `release/play-test/`. It stays out of
 `npm run check`, since it downloads Electron for the local computer, about
-120 MB, the first time. CI's Linux job runs it.
+120 MB, the first time. CI's Linux jobs run it.
 
-GitHub validation is defined in [the workflow](../.github/workflows/build.yml).
-CI integrates the full foundation check into the Linux job and keeps the
-macOS/Windows creator checks. Full CI success must be checked for the
-delivered revision; a local pass does not establish a remote result.
+GitHub validation has two workflows:
+
+- [Build](../.github/workflows/build.yml) ships with every game. It runs
+  `npm run check` on macOS, Windows, and Linux, and plays and packages the game
+  on Linux.
+- [Starter](../.github/workflows/starter.yml) stays here. It runs
+  `bin/check --full`, then makes a game's copy and runs Build's Linux commands
+  in it. It also runs for changes to the Markdown pages that games get.
+
+Full CI success must be checked for the delivered revision; a local pass does
+not establish a remote result.
 
 ## Runtime and toolchain versions
 

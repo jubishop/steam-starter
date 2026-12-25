@@ -28,7 +28,8 @@ if (
 const isStarter = await access(new URL("../.starter-template", import.meta.url)).then(() => true, () => false);
 if (!isStarter) {
   const masterArt = await readFile(new URL("../assets/master-art.png", import.meta.url));
-  failures.push(...starterLeftovers(config, createHash("sha256").update(masterArt).digest("hex")));
+  const instructions = await readFile(new URL("../AGENTS.md", import.meta.url), "utf8").catch(() => "");
+  failures.push(...starterLeftovers(config, createHash("sha256").update(masterArt).digest("hex"), instructions));
 }
 
 if (failures.length > 0) {

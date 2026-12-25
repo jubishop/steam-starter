@@ -34,4 +34,4 @@ Before removing `.starter-template`, confirm that:
 2. The screenshots from `npm run test:play` would not be mistaken for the starter with a different title.
 3. No visible starter title, credit, UI phrase, palette, or placeholder artwork remains.
 4. Unused sample mechanics, data, and tests have been removed or rewritten.
-5. `npm run check` passes with `.starter-template` removed. It then also rejects the starter's name, identifiers, and master art.
+5. `npm run check` passes with `.starter-template` removed. It then also rejects the starter's name, identifiers, and master art, and its maintainer's instructions in `AGENTS.md`.
