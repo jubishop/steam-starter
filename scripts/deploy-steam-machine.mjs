@@ -239,7 +239,7 @@ const library = await runRemoteScript("python3 -", "update-steam-library.py", [
 const libraryMessage = {
   current: "The Steam library already has this game's artwork, so Steam kept running.",
   missing: `Steam shortcut not found yet. In Desktop Mode, add ${game.title} as a Non-Steam Game once, then deploy again.`,
-  postponed: "Somebody is playing a game, so Steam kept running. Deploy again later to update this game's artwork in Steam.",
+  postponed: "A game is open on the Steam Machine, so Steam kept running. Close it and deploy again to update this game's artwork in Steam.",
   updated: "Updated this game's artwork in the Steam library.",
 }[library];
 if (!libraryMessage) {

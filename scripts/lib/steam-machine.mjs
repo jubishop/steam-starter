@@ -17,21 +17,32 @@ export function steamMachineTarget(env = process.env) {
   return { host, user, remote: `${user}@${host}` };
 }
 
-export function answersOnPort(address, port, timeoutMs) {
+/** Reports whether any address answers. A Steam Machine can also announce one that never does. */
+export function answersOnPort(addresses, port, timeoutMs) {
   return new Promise((resolveAnswer) => {
-    const socket = createConnection({ host: address, port });
-    const finish = (answered) => {
+    const waiting = new Set();
+    const finish = (socket, answered) => {
+      waiting.delete(socket);
       socket.destroy();
-      resolveAnswer(answered);
+      if (answered) {
+        waiting.forEach((other) => other.destroy());
+      }
+      if (answered || waiting.size === 0) {
+        resolveAnswer(answered);
+      }
     };
-    socket.setTimeout(timeoutMs, () => finish(false));
-    socket.once("error", () => finish(false));
-    socket.once("connect", () => finish(true));
+    for (const address of addresses) {
+      const socket = createConnection({ host: address, port });
+      waiting.add(socket);
+      socket.setTimeout(timeoutMs, () => finish(socket, false));
+      socket.once("error", () => finish(socket, false));
+      socket.once("connect", () => finish(socket, true));
+    }
   });
 }
 
-async function lookupAddress(host) {
-  return (await lookup(host)).address;
+async function lookupAddresses(host) {
+  return [...new Set((await lookup(host, { all: true })).map(({ address }) => address))];
 }
 
 function runQuietSsh(args) {
@@ -46,15 +57,15 @@ function runQuietSsh(args) {
 // creator-facing message. Tests replace the network steps.
 export async function probeSteamMachine(
   { host, remote },
-  { lookupHost = lookupAddress, connectPort = answersOnPort, runSsh = runQuietSsh } = {},
+  { lookupHost = lookupAddresses, connectPort = answersOnPort, runSsh = runQuietSsh } = {},
 ) {
-  let address;
+  let addresses;
   try {
-    address = await lookupHost(host);
+    addresses = await lookupHost(host);
   } catch {
     return { status: "unreachable", message: `Cannot find ${host}. ${wakeRemedy}` };
   }
-  if (!(await connectPort(address, 22, 5000))) {
+  if (!(await connectPort(addresses, 22, 5000))) {
     return { status: "unreachable", message: `The Steam Machine did not answer on ${host}. ${wakeRemedy}` };
   }
   const sshStatus = await runSsh(["-o", "BatchMode=yes", "-o", "ConnectTimeout=5", remote, "true"]);
