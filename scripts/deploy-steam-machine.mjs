@@ -221,7 +221,8 @@ const changed = changedFiles(files, deployedFiles);
 await writeFile(resolve(buildDirectory, FILE_LIST), formatHashes(files), "utf8");
 await writeFile(uploadList, [...changed, FILE_LIST].join("\n"), "utf8");
 await rm(localArchive, { force: true });
-await mustRun("tar", ["-czf", localArchive, "-C", buildDirectory, "-T", uploadList]);
+// Without --no-xattrs, archives made on macOS cause a warning for every file on the Steam Machine.
+await mustRun("tar", ["--no-xattrs", "-czf", localArchive, "-C", buildDirectory, "-T", uploadList]);
 
 const { size } = await stat(localArchive);
 console.log(
