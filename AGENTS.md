@@ -44,6 +44,9 @@ mostly 3D, are built and played in a browser, and ship to a Steam Machine.
   drawing. `src/game/` is the disposable sample, including its arena,
   mechanics, palette, screens, and artwork. Every personalized game replaces
   it with its own creative direction derived from the creator's idea.
+- Creators are beginners, so choose every tool and asset source for them. Use
+  only what is free, or has a lasting free tier that covers hobby and personal
+  work (the user's decision, 2026-12-24).
 - Keep gameplay and level values in small, safely editable data files under
   `src/game/data/`.
 

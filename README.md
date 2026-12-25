@@ -4,7 +4,7 @@ Make a 3D controller game with an AI coding app, and play it in a browser and on
 
 ## Start with one message
 
-The creator does not need Git, a GitHub account, or a copy of this repository. Open an AI coding app, such as Codex or Claude Code, and say:
+The creator needs no experience making games, and no Git, GitHub account, or copy of this repository. Everything the starter uses is free. Open an AI coding app, such as Codex or Claude Code, and say:
 
 > Read https://github.com/jubishop/steam-starter and help me make a new game.
 
@@ -31,7 +31,7 @@ Connect a controller and say:
 
 > Let me play my game.
 
-The assistant starts the game and opens it in the browser. Press any button on the controller to wake it. `npm run build` writes the finished game to `dist/`, which any web host that uses `https` can serve.
+The assistant starts the game and opens it in the browser. Press any button on the controller to wake it. `npm run build` writes the finished game to `dist/`, which any web host that uses `https` can serve, such as [itch.io](https://itch.io), which is free.
 
 ## Put it on the Steam Machine
 

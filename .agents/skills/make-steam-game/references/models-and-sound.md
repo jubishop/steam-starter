@@ -8,7 +8,7 @@ Choose for the creator and tell them what you picked; don't ask them to compare 
 
 Both are free, CC0, and need no account. Check the license file in each pack you download, and list what you used, with its source and license, in `CREDITS.md`.
 
-Paid or account-based generators, such as Higgsfield, are not part of this starter. Use one only when the creator asks for it and a parent agrees to the cost, and set its triangle limit: without one, a single treasure chest can reach over a million triangles.
+Don't suggest paid model generators, or ones whose free credits run out. If the creator brings their own generated model, set the generator's triangle limit first: without one, a single treasure chest can reach over a million triangles.
 
 ## Models
 
