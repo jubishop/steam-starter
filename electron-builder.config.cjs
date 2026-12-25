@@ -9,6 +9,8 @@ module.exports = {
     desktopName: `${game.appId}.desktop`,
   },
   asar: true,
+  // Chromium's other interface translations add about 45 MB that a game never shows.
+  electronLanguages: ["en-US"],
   directories: {
     output: "release",
   },

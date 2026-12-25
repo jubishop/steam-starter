@@ -6,6 +6,8 @@ const isDevelopment = process.argv.includes("--dev");
 
 app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");
 app.setName(game.title);
+// Saves live here. The slug names the folder because it stays fixed when a game is renamed.
+app.setPath("userData", path.join(app.getPath("appData"), game.slug));
 
 function createWindow() {
   const window = new BrowserWindow({
