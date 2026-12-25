@@ -34,7 +34,8 @@ if [ ! -e "$target" ] && [ -e "$previous" ]; then
 fi
 rm -rf -- "$next" "$previous"
 mkdir -p -- "$next"
-tar -xzf "$archive" -C "$next"
+# -m ignores the creator computer's file times, which cause warnings when the two clocks differ.
+tar -xzmf "$archive" -C "$next"
 
 while IFS= read -r line; do
   path=${line:66} # Skips the 64-character checksum and two spaces.
