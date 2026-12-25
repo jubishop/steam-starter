@@ -20,6 +20,14 @@ const runFile = promisify(execFile);
 const target = { host: "steamdeck.local", user: "deck", remote: "deck@steamdeck.local" };
 const wakeRemedy = "Power on or wake the Steam Machine, confirm it is on the same network, and try again.";
 
+// Preloaded into a real script so that its result never depends on the creator's network.
+const failLookups = `data:text/javascript,${encodeURIComponent(`
+  import dns from "node:dns/promises";
+  import { syncBuiltinESMExports } from "node:module";
+  dns.lookup = async () => { throw new Error("offline"); };
+  syncBuiltinESMExports();
+`)}`;
+
 function fakeNetwork({ lookupHost, connectPort, runSsh } = {}) {
   return {
     lookupHost: vi.fn(lookupHost ?? (async () => ["fe80::10", "192.0.2.10"])),
@@ -72,14 +80,15 @@ describe("steamMachineTarget", () => {
   });
 
   it("gives a new status check the address saved in the home folder", async () => {
-    await writeFile(addressFile, JSON.stringify({ host: "living-room.invalid", user: "player" }), "utf8");
+    await saveSteamMachineAddress(saved, addressFile);
     const { STEAM_MACHINE_HOST: _host, STEAM_MACHINE_USER: _user, ...env } = process.env;
+    const statusScript = fileURLToPath(new URL("../steam-ssh-status.mjs", import.meta.url));
 
     await expect(
-      runFile(process.execPath, [fileURLToPath(new URL("../steam-ssh-status.mjs", import.meta.url))], {
+      runFile(process.execPath, ["--import", failLookups, statusScript], {
         env: { ...env, HOME: home, USERPROFILE: home },
       }),
-    ).rejects.toMatchObject({ code: 1, stdout: expect.stringMatching(/^unreachable: .*living-room\.invalid\./u) });
+    ).rejects.toMatchObject({ code: 1, stdout: `unreachable: Cannot find living-room.local. ${wakeRemedy}\n` });
   });
 
   it("rejects a host or user that could reach a shell", () => {
