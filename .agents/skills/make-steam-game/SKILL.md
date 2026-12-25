@@ -6,7 +6,7 @@ disable-model-invocation: false
 
 # Make a Steam Game
 
-Guide the creator with short, plain explanations. Make routine technical decisions for them. Ask only for choices that change their game.
+Creators may never have made a game or written code. Guide them with short, plain explanations about their game, not the tools. Choose every tool, library, and asset source for them, and ask only for choices that change their game.
 
 ## Start a game safely
 
@@ -30,9 +30,8 @@ Read [references/creative-slate.md](references/creative-slate.md) before persona
 - Put rules in `step`, which always advances 1/60 second, and use `controller.pressed(...)` there for single presses. Remember each moving thing's previous position and place it between the two in `draw(alpha)`, or motion looks jerky.
 - Keep rules apart from drawing, as `arena-rules.ts` is from `arena-view.ts`, and test them directly.
 - Keep it light enough for a weak laptop: avoid allocating while playing, draw repeated objects with Three.js instancing, and use few lights with one small shadow map. The engine lowers the 3D resolution when drawing is slow, which can't make up for a heavy scene.
-- Read [references/models.md](references/models.md) before adding 3D models.
+- Read [references/models-and-sound.md](references/models-and-sound.md) before adding 3D models or sound.
 - Save progress in `localStorage` or IndexedDB, which work in the browser and on the Steam Machine, where updates never touch them.
-- Browsers block sound until a click or key press, and a controller button doesn't count. If the game has sound, ask for one click in the browser; the Steam build needs none.
 - Keep Electron `contextIsolation`, sandboxing, and disabled Node integration.
 
 After material changes, run `npm run check`, then `npm run test:play`, which plays the built game with simulated controllers and prints its frame time. Look at the screenshots it saves, and update `scripts/play-test.mjs` when the game's menus work differently on purpose. Add `-- --slow` to imitate a slow processor.
