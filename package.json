@@ -28,19 +28,17 @@
     "status:steam": "node scripts/steam-ssh-status.mjs",
     "shipit": "npm run check && npm run deploy:steam"
   },
-  "dependencies": {
-    "three": "0.185.1"
-  },
   "devDependencies": {
-    "@types/node": "26.2.0",
-    "@types/three": "^0.185.4",
-    "concurrently": "10.0.4",
-    "electron": "43.4.0",
-    "electron-builder": "26.15.3",
-    "sharp": "0.35.3",
-    "typescript": "7.0.2",
-    "vite": "8.2.1",
-    "vitest": "4.1.10",
-    "wait-on": "9.1.0"
+    "@types/node": "26.6.12",
+    "@types/three": "0.188.0",
+    "concurrently": "10.1.0",
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "sharp": "0.35.6",
+    "three": "0.188.0",
+    "typescript": "7.1.2",
+    "vite": "8.4.6",
+    "vitest": "5.1.2",
+    "wait-on": "9.5.1"
   }
 }
