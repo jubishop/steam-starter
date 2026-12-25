@@ -130,16 +130,17 @@ async function playAndMeasure(players, milliseconds) {
   );
 }
 
-async function play() {
-  await rm(outputDirectory, { recursive: true, force: true });
-  await mkdir(outputDirectory, { recursive: true });
+/** Opens the game with simulated controllers, as a browser does or, given its preload script, as the Steam build does. */
+async function openGame(preload) {
+  const previous = window;
   window = new BrowserWindow({
     height: 1080,
     show: false,
     useContentSize: true,
-    webPreferences: { backgroundThrottling: false, contextIsolation: true, offscreen: true, sandbox: true },
+    webPreferences: { backgroundThrottling: false, contextIsolation: true, offscreen: true, preload, sandbox: true },
     width: 1920,
   });
+  previous?.destroy(); // Only now, because Electron quits once no window is left.
   window.webContents.setFrameRate(60);
   window.webContents.on("console-message", ({ level, message }) => {
     if (level === "error") {
@@ -155,8 +156,13 @@ async function play() {
     window.webContents.debugger.attach("1.3");
     await window.webContents.debugger.sendCommand("Emulation.setCPUThrottlingRate", { rate: 6 });
   }
-
   await expectPhase("lobby", "loading");
+}
+
+async function play() {
+  await rm(outputDirectory, { recursive: true, force: true });
+  await mkdir(outputDirectory, { recursive: true });
+  await openGame();
   if (problems.length > 0) {
     return; // Nothing after this can work, and its problems would hide the real one.
   }
@@ -185,6 +191,15 @@ async function play() {
   await screenshot("4-paused");
   await press(0, "b");
   await expectPhase("lobby", "pressing B while paused");
+
+  await openGame(resolve(projectRoot, "electron", "preload.cjs"));
+  await connect(0);
+  await press(0, "start");
+  await expectPhase("playing", "pressing Start in the Steam build");
+  window.webContents.send("steam-menu-opened");
+  await expectPhase("paused", "the Steam menu opened");
+  await press(0, "start");
+  await expectPhase("playing", "pressing Start after the Steam menu closed");
 }
 
 const timeout = setTimeout(() => {

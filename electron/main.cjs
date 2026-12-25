@@ -2,6 +2,7 @@ const { app, BrowserWindow } = require("electron");
 const path = require("node:path");
 const game = require("../game.config.json");
 const { shareSteamControllers } = require("./steam-controllers.cjs");
+const { shareSteamMenu } = require("./steam-menu.cjs");
 
 // Steam always gets full screen; `npm run preview:steam` opens a window on the creator's computer.
 const windowed = process.argv.includes("--windowed");
@@ -39,6 +40,7 @@ function createWindow() {
 
   if (onSteamMachine) {
     shareSteamControllers(window);
+    shareSteamMenu(window);
   }
 
   window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
