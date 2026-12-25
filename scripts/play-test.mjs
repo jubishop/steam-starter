@@ -1,6 +1,7 @@
 // Plays the built game with simulated controllers, fails if the menus or controllers misbehave,
 // and saves screenshots to look at. Run it with `npm run test:play`, or add `-- --slow` to
-// imitate a processor six times slower. Its graphics are always this computer's own.
+// imitate a processor six times slower. Its graphics are this computer's own, unless
+// `--software-graphics` replaces them on a Linux computer without a graphics card, such as in CI.
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -13,6 +14,11 @@ const outputDirectory = resolve(projectRoot, "release", "play-test");
 const slow = process.argv.includes("--slow");
 const PRESS_MS = 120;
 const TIMEOUT_MS = 60_000;
+
+if (process.argv.includes("--software-graphics")) {
+  app.commandLine.appendSwitch("use-angle", "swiftshader");
+  app.commandLine.appendSwitch("enable-unsafe-swiftshader");
+}
 
 const problems = [];
 let window;
@@ -151,6 +157,9 @@ async function play() {
   }
 
   await expectPhase("lobby", "loading");
+  if (problems.length > 0) {
+    return; // Nothing after this can work, and its problems would hide the real one.
+  }
   await connect(0);
   await connect(1, STEAM_ONLY);
   await press(0, "a");
