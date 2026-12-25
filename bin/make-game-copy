@@ -1,0 +1,39 @@
+#!/usr/bin/env python3
+"""Write the copy of this starter that a new game begins as: what `git archive` exports, with AGENTS.md's Project
+Starter block deleted, as the instructions for starting a game ask."""
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+sys.dont_write_bytecode = True
+from _checks import MARKERS  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[1]
+BLOCK = re.compile(r"<!-- {} -->.*?<!-- {} -->\n*".format(*MARKERS), re.S)
+
+
+def git(*arguments):
+    return subprocess.run(["git", *arguments], cwd=ROOT, check=True, stdout=subprocess.PIPE).stdout
+
+
+def main():
+    if len(sys.argv) != 2 or sys.argv[1].startswith("-"):
+        raise ValueError("Usage: bin/make-game-copy <new or empty folder>")
+    game = Path(sys.argv[1])
+    game.mkdir(parents=True, exist_ok=True)
+    if any(game.iterdir()):
+        raise ValueError(f"{game} isn't empty.")
+    # Like a commit of the tracked files' current changes, or empty without any.
+    revision = git("stash", "create").decode().strip() or "HEAD"
+    subprocess.run(["tar", "-x", "-C", str(game)], input=git("archive", "--format=tar", revision), check=True)
+    instructions = game / "AGENTS.md"
+    instructions.write_text(BLOCK.sub("", instructions.read_text()))
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+        print(error, file=sys.stderr)
+        sys.exit(1)

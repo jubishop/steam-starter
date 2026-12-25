@@ -1,0 +1,12 @@
+# Only this repository's maintainer uses these, so they stay out of GitHub's
+# ZIP and `git archive`, which start each new game. tests/test_game_copy.py
+# checks the result.
+/.config export-ignore
+/.gitattributes export-ignore
+/.github/workflows/starter.yml export-ignore
+/.project-starter.json export-ignore
+/LICENSE.project-starter export-ignore
+/bin export-ignore
+/docs export-ignore
+/memory export-ignore
+/tests export-ignore

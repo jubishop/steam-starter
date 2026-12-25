@@ -63,10 +63,6 @@ Use the [make-steam-game skill](.agents/skills/make-steam-game/SKILL.md) to crea
 ## Creator tools
 
 Keep creator-side scripts portable across macOS and Windows with Node and
-standard OpenSSH tools, and never require Git, GitHub, Python, ShellCheck,
-QMD, direnv, Fish, or `rsync` to create, change, test, package, or deploy a
-game; Git and GitHub are optional backups. The Project Starter tooling in the
-block above is optional maintainer tooling for Git checkouts on macOS or
-Linux: run `bin/setup` only there, and where it isn't configured, read the
-Markdown sources instead of searching and run `npm run check` instead of
-`bin/check`.
+standard OpenSSH tools, and never require Git, GitHub, Python, Fish, or
+`rsync` to create, change, test, package, or deploy a game; Git and GitHub are
+optional backups.

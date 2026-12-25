@@ -21,8 +21,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      # setup-node's lts/* can lag nodejs.org when a new major turns LTS; see
-      # docs/foundation/engineering-policy.md#runtime-and-toolchain-versions.
+      # setup-node's lts/* can lag nodejs.org by days when a new major turns LTS.
       - name: Find the newest Node LTS on nodejs.org
         id: node
         shell: bash
@@ -49,9 +48,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-          fetch-depth: 0
-      # setup-node's lts/* can lag nodejs.org when a new major turns LTS; see
-      # docs/foundation/engineering-policy.md#runtime-and-toolchain-versions.
+      # setup-node's lts/* can lag nodejs.org by days when a new major turns LTS.
       - name: Find the newest Node LTS on nodejs.org
         id: node
         shell: bash
@@ -67,9 +64,7 @@ jobs:
           node-version: ${{ steps.node.outputs.version }}
           cache: npm
       - run: npm ci
-      - name: Install foundation check dependencies
-        run: sudo apt-get update && sudo apt-get install --yes shellcheck
-      - run: bin/check --full
+      - run: npm run check
       - name: Play the built game with simulated controllers
         run: |
           # Ubuntu blocks the unprivileged namespaces that Electron's sandbox needs.
