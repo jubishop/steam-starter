@@ -31,8 +31,9 @@ take precedence over this block and the foundation pages wherever they differ.
 
 ## Project purpose
 
-This repository is a controller-first game starter for new creators. Games are
-mostly 3D, are built and played in a browser, and ship to a Steam Machine.
+This is a controller-first game starter for new creators, or a game made from
+it. Games are mostly 3D, are built and played in a browser, and ship to a Steam
+Machine.
 
 - Use Three.js, TypeScript, Vite, Vitest, and npm. Electron only wraps the
   finished game for Steam and runs the play test; never require it to play.
@@ -40,10 +41,9 @@ mostly 3D, are built and played in a browser, and ship to a Steam Machine.
   no keyboard or mouse controls (the user's decision, 2026-12-24).
 - Target 60 FPS at 1920×1080 on the Steam Machine, and keep games playable in
   a browser on a weak laptop.
-- `src/engine/` is reusable: controllers, players and menus flow, timing, and
-  drawing. `src/game/` is the disposable sample, including its arena,
-  mechanics, palette, screens, and artwork. Every personalized game replaces
-  it with its own creative direction derived from the creator's idea.
+- `src/engine/` is reusable. `src/game/` starts as a disposable sample, which
+  every personalized game replaces, artwork included, with its own creative
+  direction derived from the creator's idea.
 - Creators are beginners, so choose every tool and asset source for them. Use
   only what is free, or has a lasting free tier that covers hobby and personal
   work (the user's decision, 2026-12-24).
@@ -52,7 +52,12 @@ mostly 3D, are built and played in a browser, and ship to a Steam Machine.
 
 ## Required skill
 
-Use the [make-steam-game skill](.agents/skills/make-steam-game/SKILL.md) to create, change, test, package, or deploy this game. When the user asks to deploy, ship, or play the latest version, run its deployment workflow for them, but while `.starter-template` remains, finish the first playable version instead of deploying the starter example. Never send the user to a terminal for routine work.
+Use the [make-steam-game skill](.agents/skills/make-steam-game/SKILL.md) to
+create, change, test, play, package, or deploy this game. When the user asks to
+deploy, ship, or play the latest version on the Steam Machine, run its
+deployment workflow for them, but while `.starter-template` remains, finish the
+first playable version instead of deploying the starter example. Never send the
+user to a terminal for routine work.
 
 ## Safety
 
