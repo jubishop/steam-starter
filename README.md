@@ -16,12 +16,13 @@ When a creator references this repository but has not downloaded it:
 
 1. Ask for the game name, a one-sentence idea, and where to store it. Suggest `Documents\Games\<game-slug>` on Windows or `~/Games/<game-slug>` on macOS. Use only a new or empty destination folder.
 2. Download `https://github.com/jubishop/steam-starter/archive/refs/heads/main.zip` to a temporary location. Extract the contents of its `steam-starter-main` folder directly into the chosen destination.
-3. Write `.agents/game-brief.md` in the destination with the title, derived slug, one-sentence idea, and this status: `Starter copied; not yet personalized, built, tested, or deployed.` This carries the creator's choices into a new chat.
-4. Do not require Git, GitHub, GitHub CLI, or a GitHub account. Do not initialize or publish a repository unless a parent later asks for that optional backup.
-5. Open the destination as a local project and make it the primary folder. If the current chat cannot change projects itself, stop and give the creator one short action with the exact path and prompt: open that folder as a local project, then say `Continue from .agents/game-brief.md and build my first playable version.`
-6. Do not continue game work or deployment in the bootstrap chat. If the creator asks there, explain that the starter is prepared but the game is not built yet, then repeat the exact project-opening action.
-7. In the game project's new chat, read `AGENTS.md`, `.agents/skills/make-steam-game/SKILL.md`, and `.agents/game-brief.md`. Establish a fresh creative direction from the brief, replace the starter's sample identity and mechanics, then build and validate the first playable version before offering deployment.
-8. Check the local tools the skill lists. Ask a parent before installing missing system software. Never ask for a password in chat.
+3. Delete everything in the destination's `AGENTS.md` from the line `<!-- project-starter:begin -->` through the line `<!-- project-starter:end -->`. Those instructions are only for this starter's maintainer.
+4. Write `.agents/game-brief.md` in the destination with the title, derived slug, one-sentence idea, and this status: `Starter copied; not yet personalized, built, tested, or deployed.` This carries the creator's choices into a new chat.
+5. Do not require Git, GitHub, GitHub CLI, or a GitHub account. Do not initialize or publish a repository unless a parent later asks for that optional backup.
+6. Open the destination as a local project and make it the primary folder. If the current chat cannot change projects itself, stop and give the creator one short action with the exact path and prompt: open that folder as a local project, then say `Continue from .agents/game-brief.md and build my first playable version.`
+7. Do not continue game work or deployment in the bootstrap chat. If the creator asks there, explain that the starter is prepared but the game is not built yet, then repeat the exact project-opening action.
+8. In the game project's new chat, read `AGENTS.md`, `.agents/skills/make-steam-game/SKILL.md`, and `.agents/game-brief.md`. Establish a fresh creative direction from the brief, replace the starter's sample identity and mechanics, then build and validate the first playable version before offering deployment.
+9. Check the local tools the skill lists. Ask a parent before installing missing system software. Never ask for a password in chat.
 
 The framework is already selected: Three.js, TypeScript, Vite, Vitest, and npm, with Electron only for the Steam build.
 
@@ -56,21 +57,3 @@ The assistant probes SSH before discussing setup. If the Steam Machine does not 
 - GitHub Actions validation for copies that are later published
 
 Detailed guidance lives in [the project skill](.agents/skills/make-steam-game/SKILL.md).
-
-## Project maintenance
-
-These optional maintainer tools apply to Git checkouts on macOS or Linux.
-Game creation and deployment retain the Node-only macOS/Windows workflow.
-
-Run `bin/setup` to prepare local knowledge search and Git hooks. It needs
-Git, Python 3, and QMD, plus direnv when the project has an `.envrc`. Install
-ShellCheck for checks.
-
-Use `bin/check --documents-only` for Markdown changes, `bin/check` for
-foundation static checks, and `bin/check --full` to add the application checks
-listed in the [development workflow](docs/development-workflow.md).
-Use `bin/doctor` to inspect setup. Keep application tools out of routine checks.
-
-- [Memory](memory/README.md): durable project guidance and context.
-- [Documents](docs/README.md): designs, decisions, research, and reference guides.
-- [Git remotes](docs/git-remotes.md): existing hosts and fresh-clone push setup.

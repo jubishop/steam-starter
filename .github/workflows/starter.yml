@@ -1,0 +1,58 @@
+name: Starter
+
+# The checks only this repository needs. .gitattributes leaves this workflow out
+# of new games, which keep build.yml.
+on:
+  push:
+    # The pages a game ships are checked here, so other Markdown changes run it.
+    paths-ignore:
+      - 'docs/**'
+      - 'memory/**'
+  pull_request:
+    paths-ignore:
+      - 'docs/**'
+      - 'memory/**'
+
+permissions:
+  contents: read
+
+jobs:
+  starter:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      # setup-node's lts/* can lag nodejs.org when a new major turns LTS; see
+      # docs/foundation/engineering-policy.md#runtime-and-toolchain-versions.
+      - name: Find the newest Node LTS on nodejs.org
+        id: node
+        shell: bash
+        run: |
+          index="$RUNNER_TEMP/node-index.json"
+          curl -fsSL --retry 6 --retry-all-errors --retry-max-time 60 --max-time 20 \
+            -o "$index" https://nodejs.org/dist/index.json
+          version=$(jq -er '[.[] | select(.lts) | .version | ltrimstr("v")] |
+            max_by(split(".") | map(tonumber))' "$index")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ steps.node.outputs.version }}
+          cache: npm
+      - run: npm ci
+      - name: Install foundation check dependencies
+        run: sudo apt-get update && sudo apt-get install --yes shellcheck
+      - run: bin/check --full
+      - name: Copy the starter as a new game does
+        run: bin/make-game-copy "$RUNNER_TEMP/game"
+      # What build.yml's Linux job runs in a game's own repository.
+      - name: Check, play, and package the copy
+        working-directory: ${{ runner.temp }}/game
+        run: |
+          npm ci
+          npm run check
+          # Ubuntu blocks the unprivileged namespaces that Electron's sandbox needs.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          xvfb-run --auto-servernum --server-args="-screen 0 1920x1080x24" npm run test:play -- --software-graphics
+          npm run dist:linux
