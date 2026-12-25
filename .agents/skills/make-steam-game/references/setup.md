@@ -18,6 +18,8 @@ If the `deck` account has no password yet, the parent can run `passwd` first and
 
 Run `npm run setup:steam` for the creator in an interactive process. If they cannot safely type into your running process, open Terminal on macOS or PowerShell on Windows and start that one command for them. It creates this computer's SSH key if needed, installs only the public key, and verifies that later connections need no password.
 
+Setup remembers the Steam Machine's address for every game on this computer. If it isn't `deck@steamdeck.local`, set `STEAM_MACHINE_HOST` and `STEAM_MACHINE_USER` for that one command.
+
 Tell the creator before its one password prompt appears. They type the Steam Machine password only there, never into the conversation.
 
 ## 3. Add the game to Steam by hand

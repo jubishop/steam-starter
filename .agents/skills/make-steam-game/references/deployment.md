@@ -2,7 +2,7 @@
 
 `npm run shipit` runs `npm run check`, then the Node deployment script, which invokes the current npm CLI through Node to avoid Windows `.cmd` process-launch failures.
 
-For another Steam Machine, `STEAM_MACHINE_HOST` and `STEAM_MACHINE_USER` override the `deck@steamdeck.local` default in `npm run status:steam`, `npm run setup:steam`, and the deployment, and `STEAM_MACHINE_TARGET` overrides the deployment's `/home/<user>/Games/<game-slug>` folder.
+Status checks, setup, and deployments use the address that [setup](setup.md#2-trust-the-creator-computer-through-ssh) saved in `.steam-machine.json` in the creator's home folder on macOS and Windows, never with the password, or `deck@steamdeck.local` if there is none. `STEAM_MACHINE_HOST` and `STEAM_MACHINE_USER` each override their part of it, and `STEAM_MACHINE_TARGET` overrides the deployment's `/home/<user>/Games/<game-slug>` folder.
 
 The deployment:
 
